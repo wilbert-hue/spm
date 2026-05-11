@@ -40,28 +40,28 @@ export function FilterPresets() {
   {
     id: 'top-markets',
     name: 'Top Markets',
-        description: 'Top 3 regions by 2023 market size',
+        description: 'Top 3 geographic areas by 2023 market size',
     icon: <Globe className="h-4 w-4" />,
         filters: topMarketFilters
   },
       {
         id: 'growth-leaders',
         name: 'Growth Leaders',
-        description: 'Top 2 regions with highest CAGR',
+        description: 'Top 2 geographic areas with highest CAGR',
         icon: <TrendingUp className="h-4 w-4" />,
         filters: growthLeadersFilters
       },
       {
         id: 'emerging-markets',
         name: 'Emerging Markets',
-        description: 'Top 5 countries with highest CAGR',
+        description: 'Top 5 subnational markets with highest CAGR',
         icon: <Target className="h-4 w-4" />,
         filters: emergingMarketsFilters
       },
   {
     id: 'full-comparison',
     name: 'Full Comparison',
-    description: 'All regions and segments matrix view',
+    description: 'All geographic areas and segments matrix view',
     icon: <BarChart3 className="h-4 w-4" />,
     filters: {
       viewMode: 'matrix',
@@ -73,14 +73,8 @@ export function FilterPresets() {
   }, [data])
 
   const applyPreset = (preset: FilterPreset) => {
-    // Merge preset filters with current filters
     const newFilters: Partial<FilterState> = { ...preset.filters }
 
-    // Clear advancedSegments to prevent stale selections from interfering
-    // Presets use the segments array, not advancedSegments
-    ;(newFilters as any).advancedSegments = []
-
-    // If preset doesn't specify certain filters, keep current ones
     if (!newFilters.geographies && filters.geographies.length > 0) {
       newFilters.geographies = filters.geographies
     }
@@ -90,6 +84,28 @@ export function FilterPresets() {
     if (!newFilters.segmentType && filters.segmentType) {
       newFilters.segmentType = filters.segmentType
     }
+
+    const segmentsFinal = newFilters.segments ?? filters.segments
+    const typeFinal =
+      newFilters.segmentType ??
+      filters.segmentType ??
+      'By Offering'
+
+    newFilters.segments = [...segmentsFinal]
+    newFilters.segmentType = typeFinal
+
+    const adv =
+      preset.filters.advancedSegments !== undefined
+        ? preset.filters.advancedSegments
+        : typeFinal && segmentsFinal.length > 0
+          ? segmentsFinal.map((segment) => ({
+              type: typeFinal,
+              segment,
+              id: `${typeFinal}::${segment}`,
+            }))
+          : []
+
+    ;(newFilters as any).advancedSegments = adv
 
     updateFilters(newFilters as FilterState)
   }
@@ -109,6 +125,7 @@ export function FilterPresets() {
         segmentType: filters.segmentType,
         yearRange: [...filters.yearRange] as [number, number],
         dataType: filters.dataType,
+        advancedSegments: [...(filters.advancedSegments ?? [])],
       },
       isCustom: true,
     }

@@ -21,7 +21,7 @@ import { ChartGroupSelector } from '@/components/filters/ChartGroupSelector'
 import { CustomScrollbar } from '@/components/ui/CustomScrollbar'
 import { GlobalKPICards } from '@/components/GlobalKPICards'
 import { getChartsForGroup } from '@/lib/chart-groups'
-import { Lightbulb, X, Layers, LayoutGrid, Settings } from 'lucide-react'
+import { Lightbulb, X, Layers, LayoutGrid, Settings, AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Footer } from '@/components/Footer'
 import Image from 'next/image'
@@ -204,7 +204,7 @@ export default function DashboardPage() {
                 Coherent Dashboard
               </h1>
               <h2 className="text-sm text-black">
-                {dashboardName || 'Global Normothermic Machine Perfusion Market'}
+                {dashboardName || 'United States Sports Management Software Market'}
               </h2>
             </div>
           </div>
@@ -216,6 +216,15 @@ export default function DashboardPage() {
           <GlobalKPICards />
         </div>
 
+        <div className="mb-6" role="alert">
+          <div className="flex gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-black shadow-sm">
+            <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden />
+            <p className="leading-snug">
+              <span className="font-semibold">NOTE:</span>{' '}
+              All the data in the dashboard is demo data. No real-world data is related to this.
+            </p>
+          </div>
+        </div>
 
         <div className="grid grid-cols-12 gap-6">
           {/* Sidebar - Enhanced Filter Panel */}
@@ -395,7 +404,7 @@ export default function DashboardPage() {
                                 : 'border-transparent text-black hover:text-black hover:border-gray-300'
                             }`}
                           >
-                            👤 Customer Intelligence
+                            📋 Customer intelligence
                           </button>
                         )}
                       </>
@@ -507,10 +516,10 @@ export default function DashboardPage() {
 
                     {activeTab === 'customer-intelligence-database' && (
                       <div id="customer-intelligence-database-chart">
-                        <CustomerIntelligenceDatabase
-                          title="Customer Intelligence Database"
-                          height={600}
-                        />
+                        <h3 className="text-lg font-semibold text-black mb-4">
+                          Customer intelligence — Propositions 1–3
+                        </h3>
+                        <CustomerIntelligenceDatabase />
                       </div>
                     )}
                   </>
@@ -605,11 +614,10 @@ export default function DashboardPage() {
 
                     {isChartVisible('customer-intelligence-database') && (
                       <div className="border-b pb-8">
-                        <h3 className="text-lg font-semibold text-black mb-4">👤 Customer Intelligence Database</h3>
-                        <CustomerIntelligenceDatabase
-                          title="Customer Intelligence Database"
-                          height={600}
-                        />
+                        <h3 className="text-lg font-semibold text-black mb-4">
+                          📋 Customer intelligence — Propositions 1–3
+                        </h3>
+                        <CustomerIntelligenceDatabase />
                       </div>
                     )}
                   </div>

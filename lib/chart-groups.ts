@@ -3,7 +3,7 @@
  * Defines the grouping of charts for different analytical perspectives
  */
 
-export type ChartGroupId = 'market-analysis' | 'coherent-opportunity'
+export type ChartGroupId = 'market-analysis' | 'coherent-opportunity' | 'spm-customer-intelligence'
 
 export interface ChartGroup {
   id: ChartGroupId
@@ -27,7 +27,15 @@ export const CHART_GROUPS: ChartGroup[] = [
     description: 'Opportunity identification and analysis',
     charts: ['bubble'],
     icon: '🎯'
-  }
+  },
+  {
+    id: 'spm-customer-intelligence',
+    label: 'Customer intelligence',
+    description:
+      'U.S. sports management customer directory — Propositions 1–3 aligned to the Sample Framework Customer Database (CMI)',
+    charts: ['customer-intelligence-database'],
+    icon: '📋',
+  },
 ]
 
 export const DEFAULT_CHART_GROUP: ChartGroupId = 'market-analysis'

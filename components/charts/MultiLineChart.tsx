@@ -12,7 +12,7 @@ import {
   ResponsiveContainer
 } from 'recharts'
 import { CHART_THEME, getChartColor } from '@/lib/chart-theme'
-import { filterData, prepareLineChartData, prepareIntelligentMultiLevelData, getUniqueGeographies, getUniqueSegments, getGeographyProportions } from '@/lib/data-processor'
+import { filterData, prepareLineChartData, prepareIntelligentMultiLevelData, getUniqueGeographies, getSelectedSegmentNamesForActiveType } from '@/lib/data-processor'
 import { useDashboardStore } from '@/lib/store'
 
 interface MultiLineChartProps {
@@ -30,40 +30,29 @@ export function MultiLineChart({ title, height = 400 }: MultiLineChartProps) {
       ? data.data.value.geography_segment_matrix
       : data.data.volume.geography_segment_matrix
 
-    const filtered = filterData(dataset, filters)
-
-    // Determine effective aggregation level for chart preparation
-    // When no segments are selected for the current segment type, default to Level 2
-    let effectiveAggregationLevel = filters.aggregationLevel
+    let effectiveAggregationLevel: number | null = filters.aggregationLevel ?? null
     if (effectiveAggregationLevel === null || effectiveAggregationLevel === undefined) {
-      const advancedSegments = filters.advancedSegments || []
-      const segmentsFromSameType = advancedSegments.filter(
-        (seg: any) => seg.type === filters.segmentType
-      )
-      const hasSegmentsForCurrentType = segmentsFromSameType.length > 0
-
-      if (!hasSegmentsForCurrentType) {
-        // No segments selected - use Level 2 to show parent segments aggregated
-        effectiveAggregationLevel = 2
-      }
+      const selectedNames = getSelectedSegmentNamesForActiveType(filters)
+      effectiveAggregationLevel = selectedNames.length > 0 ? null : 2
     }
 
-    // Extract "By Region" records for proportional geography distribution
+    const chartPrepFilters = {
+      ...filters,
+      aggregationLevel: effectiveAggregationLevel,
+    }
+
     const byRegionRecords = dataset.filter(r => r.segment_type === 'By Region')
     const geographyCountries = data.dimensions.geographies.countries
 
-    // Use prepareLineChartData when we have an effective aggregation level
-    // This ensures parent segments are shown instead of sub-segments when no segment is selected
-    const prepared = effectiveAggregationLevel !== null
-      ? prepareLineChartData(filtered, filters, byRegionRecords, geographyCountries)
-      : prepareIntelligentMultiLevelData(filtered, filters, byRegionRecords, geographyCountries)
+    const filtered = filterData(dataset, chartPrepFilters, geographyCountries)
 
-    // Extract series from prepared data keys instead of from filtered records
-    // This ensures we use the aggregated keys (e.g., "Parenteral") not the original segment names
+    const prepared = effectiveAggregationLevel !== null
+      ? prepareLineChartData(filtered, chartPrepFilters, byRegionRecords, geographyCountries)
+      : prepareIntelligentMultiLevelData(filtered, chartPrepFilters, byRegionRecords, geographyCountries)
+
     const extractSeriesFromPreparedData = (): string[] => {
       if (prepared.length === 0) return []
 
-      // Get all unique keys from prepared data (excluding 'year')
       const allKeys = new Set<string>()
       prepared.forEach(dataPoint => {
         Object.keys(dataPoint).forEach(key => {
@@ -79,35 +68,42 @@ export function MultiLineChart({ title, height = 400 }: MultiLineChartProps) {
     // Determine series based on view mode and selections
     let series: string[] = []
 
+    const selectedNamesForType = getSelectedSegmentNamesForActiveType(filters)
+
     // FIRST: Check for regional segment types - these need special handling regardless of view mode
-    const advancedSegments = filters.advancedSegments || []
     const isRegionalSegmentType = filters.segmentType === 'By Region' ||
                                   filters.segmentType === 'By State' ||
                                   filters.segmentType === 'By Country'
 
-    if (isRegionalSegmentType && advancedSegments.length > 0) {
-      // For regional segment types, the selected "segments" are actually geography names
-      // Use them directly as the series
-      const selectedRegions = advancedSegments
-        .filter((seg: any) => seg.type === filters.segmentType)
-        .map((seg: any) => seg.segment)
-
-      if (selectedRegions.length > 0) {
-        series = selectedRegions
-      } else {
-        series = getUniqueGeographies(filtered)
-      }
+    if (isRegionalSegmentType && selectedNamesForType.length > 0) {
+      series = selectedNamesForType
+    } else if (isRegionalSegmentType) {
+      series = getUniqueGeographies(filtered)
     } else if (filters.viewMode === 'segment-mode') {
       // For segment mode with Level 2 aggregation, extract keys from prepared data
       series = extractSeriesFromPreparedData()
     } else if (filters.viewMode === 'geography-mode') {
-      // When multiple segments are selected, each line represents a geography
-      // Use selected geographies when Global data is used as fallback
+      // Prepared data keys can differ from filtered record.geography (e.g. state rolled up to
+      // region when both appear in mappings). Align Line dataKeys with prepared keys —
+      // getUniqueGeographies(filtered) alone causes empty charts in that case.
       const hasOnlyGlobalRecords = filtered.every(r => r.geography === 'Global')
       const hasNonGlobalSelection = filters.geographies.some(g => g !== 'Global')
-      series = (hasOnlyGlobalRecords && hasNonGlobalSelection && !filters.geographies.includes('Global'))
-        ? filters.geographies.filter(g => g !== 'Global')
-        : getUniqueGeographies(filtered)
+      if (
+        hasNonGlobalSelection &&
+        hasOnlyGlobalRecords &&
+        !filters.geographies.includes('Global')
+      ) {
+        series = filters.geographies.filter(g => g !== 'Global')
+      } else {
+        const fromPrepared = extractSeriesFromPreparedData()
+        const preferredOrder = filters.geographies.filter((g) => fromPrepared.includes(g))
+        series =
+          preferredOrder.length > 0
+            ? preferredOrder
+            : fromPrepared.length > 0
+              ? fromPrepared
+              : getUniqueGeographies(filtered)
+      }
     } else if (filters.viewMode === 'matrix') {
       // Matrix view - combine geography and segment
       const uniquePairs = new Set<string>()

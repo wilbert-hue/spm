@@ -12,7 +12,7 @@ import {
   ResponsiveContainer
 } from 'recharts'
 import { CHART_THEME, getChartColor, CHART_COLORS } from '@/lib/chart-theme'
-import { filterData, prepareGroupedBarData, prepareIntelligentMultiLevelData, getUniqueGeographies, getUniqueSegments, getGeographyProportions } from '@/lib/data-processor'
+import { filterData, prepareGroupedBarData, prepareIntelligentMultiLevelData, getUniqueGeographies, getUniqueSegments, getGeographyProportions, getSelectedSegmentNamesForActiveType } from '@/lib/data-processor'
 import { useDashboardStore } from '@/lib/store'
 import type { DataRecord } from '@/lib/types'
 
@@ -35,10 +35,12 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
 
     // IMPORTANT: Determine effective aggregation level BEFORE filtering
     // This ensures filterData uses the correct logic based on user's segment selection
-    const advancedSegments = filters.advancedSegments || []
-    const segmentsFromSameType = advancedSegments.filter(
-      (seg: any) => seg.type === filters.segmentType
-    )
+    const selectedNames = getSelectedSegmentNamesForActiveType(filters)
+    const segmentsFromSameType = selectedNames.map((segment) => ({
+      type: filters.segmentType || '',
+      segment,
+      id: `${filters.segmentType}::${segment}`,
+    }))
     const hasUserSelectedSegments = segmentsFromSameType.length > 0
 
     // Determine effective aggregation level for BOTH filtering and chart preparation
@@ -61,7 +63,7 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
       hasUserSelectedSegments,
       effectiveAggregationLevel,
       segmentsFromSameType: segmentsFromSameType.map((s: any) => s.segment),
-      advancedSegments: advancedSegments.map((s: any) => ({ type: s.type, segment: s.segment })),
+      explicitSegments: segmentsFromSameType.map((s: any) => ({ type: s.type, segment: s.segment })),
       filtersSegmentType: filters.segmentType,
       filtersAggregationLevel: filters.aggregationLevel,
       willCallFunction: effectiveAggregationLevel !== null ? 'prepareGroupedBarData' : 'prepareIntelligentMultiLevelData'
@@ -74,8 +76,11 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
       aggregationLevel: effectiveAggregationLevel
     }
 
+    const byRegionRecords = dataset.filter(r => r.segment_type === 'By Region')
+    const geographyCountries = data.dimensions.geographies.countries
+
     // Filter data with the correct effective aggregation level
-    let filtered = filterData(dataset, modifiedFilters)
+    let filtered = filterData(dataset, modifiedFilters, geographyCountries)
 
     // If showLevel1Totals is enabled in geography mode, also include Level 1 aggregated records
     if (filters.viewMode === 'geography-mode' && filters.showLevel1Totals) {
@@ -125,13 +130,7 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
       }
     }
 
-    // Extract "By Region" records for proportional geography distribution
-    const byRegionRecords = dataset.filter(r => r.segment_type === 'By Region')
-    const geographyCountries = data.dimensions.geographies.countries
-
-    // Prepare chart data
-    // Use prepareGroupedBarData when we have an effective aggregation level (handles Level 2 aggregation)
-    // This ensures parent segments are shown instead of sub-segments when no segment is selected
+    // Prepare chart rows (compound keys only when prepareGroupedBarData stack layout applies)
     const prepared = effectiveAggregationLevel !== null
       ? prepareGroupedBarData(filtered, modifiedFilters, byRegionRecords, geographyCountries)
       : prepareIntelligentMultiLevelData(filtered, modifiedFilters, byRegionRecords, geographyCountries)
@@ -150,7 +149,7 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
       samplePrepared: prepared.slice(0, 2),
       effectiveAggregationLevel,
       hasUserSelectedSegments,
-      advancedSegments: filters.advancedSegments,
+      explicitSegments: segmentsFromSameType.map((s: any) => s.segment),
       usingFunction: effectiveAggregationLevel !== null ? 'prepareGroupedBarData' : 'prepareIntelligentMultiLevelData'
     })
 
@@ -169,6 +168,12 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
       if (uniqueRecordGeos.size <= 1 && !hasStackedKeys) {
         isStacked = false
       }
+    }
+
+    // prepareIntelligentMultiLevelData uses flat keys (geography or segment names).
+    // Stacked geography/segment layouts expect compound dataKeys like "Ohio::Software" from prepareGroupedBarData.
+    if (isStacked && effectiveAggregationLevel === null && !hasStackedKeys) {
+      isStacked = false
     }
 
     let series: string[] = []
@@ -246,10 +251,8 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
                                     filters.segmentType === 'By State' ||
                                     filters.segmentType === 'By Country'
 
-      if (isRegionalSegmentType && advancedSegments.length > 0) {
-        // For regional segment types, the selected "segments" are actually geography names
-        // Use them directly as the series
-        const selectedRegions = advancedSegments
+      if (isRegionalSegmentType && segmentsFromSameType.length > 0) {
+        const selectedRegions = segmentsFromSameType
           .filter((seg: any) => seg.type === filters.segmentType)
           .map((seg: any) => seg.segment)
 
@@ -265,13 +268,22 @@ export function GroupedBarChart({ title, height = 400 }: GroupedBarChartProps) {
         // For segment mode with Level 2 aggregation, extract keys from prepared data
         series = extractSeriesFromPreparedData()
       } else {
-        // Geography mode - use selected geographies when Global data is used as fallback
+        // Geography mode — flat keys from prepareIntelligent may be rolled-up regions; match MultiLineChart
         const hasNonGlobalSelection = filters.geographies.some(g => g !== 'Global')
         const hasOnlyGlobalRecordsGeo = filtered.every(r => r.geography === 'Global')
 
-        series = (hasNonGlobalSelection && hasOnlyGlobalRecordsGeo && !filters.geographies.includes('Global'))
-          ? filters.geographies.filter(g => g !== 'Global')
-          : extractSeriesFromPreparedData()
+        if (hasNonGlobalSelection && hasOnlyGlobalRecordsGeo && !filters.geographies.includes('Global')) {
+          series = filters.geographies.filter(g => g !== 'Global')
+        } else {
+          const fromPrepared = extractSeriesFromPreparedData()
+          const preferredOrder = filters.geographies.filter((g) => fromPrepared.includes(g))
+          series =
+            preferredOrder.length > 0
+              ? preferredOrder
+              : fromPrepared.length > 0
+                ? fromPrepared
+                : getUniqueGeographies(filtered)
+        }
       }
     }
 

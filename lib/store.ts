@@ -73,6 +73,7 @@ function getDefaultFilters(data: ComparisonData | null): FilterState {
   return {
     geographies: [],
     segments: [],
+    advancedSegments: [],
     segmentType: '',
     yearRange: [2021, 2033],
     dataType: 'value',
@@ -94,7 +95,12 @@ function getDefaultFilters(data: ComparisonData | null): FilterState {
   // Get first few segments from the first segment type (for default view)
   const segmentDimension = data.dimensions.segments[firstSegmentType]
   const firstSegments = segmentDimension?.items?.slice(0, 3) || []
-  
+  const defaultAdvancedSegments = firstSegments.map((segment) => ({
+    type: firstSegmentType,
+    segment,
+    id: `${firstSegmentType}::${segment}`,
+  }))
+
   // Set default business type only if B2B/B2C exists
   let defaultBusinessType: 'B2B' | 'B2C' | undefined = undefined
   if (hasB2BSegmentation(data, firstSegmentType)) {
@@ -104,6 +110,7 @@ function getDefaultFilters(data: ComparisonData | null): FilterState {
   return {
     geographies: firstGeography ? [firstGeography] : [],
     segments: firstSegments,
+    advancedSegments: defaultAdvancedSegments,
     segmentType: firstSegmentType,
     yearRange: [baseYear, Math.min(baseYear + 4, forecastYear)],
     dataType: 'value',

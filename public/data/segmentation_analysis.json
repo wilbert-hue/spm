@@ -1,63 +1,84 @@
 {
-  "Global": {
-    "By Type": {
-      "Sub-Normothermic Perfusion (20–34°C)": {},
-      "Warm or Normothermic Perfusion (35–37°C)": {}
-    },
-    "By Organ Type": {
-      "Liver": {},
-      "Heart": {},
-      "Lung": {},
-      "Kidney": {},
-      "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": {}
-    },
-    "Application / Use Case": {
-      "Organ Preservation": {},
-      "Viability Assessment": {},
-      "Physiologic Transport": {},
-      "Reconditioning Marginal Organs": {},
-      "Others (Research Use / Protocol development)": {}
-    },
-    "By End User": {
-      "Hospitals & Clinics": {},
-      "Specialty Clinic/Centers": {},
-      "Transplant Centers": {},
-      "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": {}
-    },
+  "United States": {
     "By Region": {
-      "North America": {
-        "U.S.": {},
-        "Canada": {}
+      "Northeast": {
+        "Pennsylvania": {},
+        "New York": {},
+        "New Jersey": {},
+        "Massachusetts": {},
+        "Rest of Northeast": {}
       },
-      "Europe": {
-        "U.K.": {},
-        "Germany": {},
-        "Italy": {},
-        "France": {},
-        "Spain": {},
-        "Russia": {},
-        "Rest of Europe": {}
+      "Midwest": {
+        "Ohio": {},
+        "Illinois": {},
+        "Michigan": {},
+        "Minnesota": {},
+        "Rest of Midwest": {}
       },
-      "Asia Pacific": {
-        "China": {},
-        "India": {},
-        "Japan": {},
-        "South Korea": {},
-        "ASEAN": {},
-        "Australia": {},
-        "Rest of Asia Pacific": {}
+      "South": {
+        "Texas": {},
+        "Florida": {},
+        "Georgia": {},
+        "North Carolina": {},
+        "Rest of South": {}
       },
-      "Latin America": {
-        "Brazil": {},
-        "Argentina": {},
-        "Mexico": {},
-        "Rest of Latin America": {}
-      },
-      "Middle East & Africa": {
-        "GCC": {},
-        "South Africa": {},
-        "Rest of Middle East & Africa": {}
+      "West": {
+        "California": {},
+        "Washington": {},
+        "Colorado": {},
+        "Arizona": {},
+        "Rest of West": {}
       }
+    },
+    "By Offering": {
+      "Software": {
+        "Registration, Enrollment And Membership Management Software": {},
+        "Team, Roster And Athlete Administration Software": {},
+        "League, Season And Competition Administration Software": {},
+        "Scheduling And Calendar Management Software": {},
+        "Tournament And Event Operations Software": {},
+        "Facility, Field, Court And Venue Reservation Management Software": {},
+        "Payments, Billing And Fee Management Software": {},
+        "Communication And Notification Management Software": {},
+        "Website, Portal And Mobile App Administration Software": {},
+        "Volunteer, Staff, Coach And Officials Administration Software": {},
+        "Compliance, Eligibility, Safety And Risk Management Software": {},
+        "Camps, Clinics And Lessons Administration Software": {},
+        "Equipment, Uniform, Inventory And Asset Management Software": {},
+        "Reporting, Dashboards And Administrative Analytics Software": {},
+        "Others (Travel coordination, accreditation tracking, locker allocation, award tracking, and document management)": {}
+      },
+      "Services": {
+        "Implementation And Deployment Services": {},
+        "Integration Services": {},
+        "Training And Consulting Services": {},
+        "Support And Maintenance Services": {},
+        "Managed Administration Services": {}
+      }
+    },
+    "By Deployment Mode": {
+      "Cloud-Based Deployment": {},
+      "On-Premises Deployment": {},
+      "Hybrid Deployment": {}
+    },
+    "By Platform Access Type": {
+      "Web-Only Platform": {},
+      "Mobile-Only Platform": {},
+      "Desktop-Only Platform": {},
+      "Multi-Interface Platform": {}
+    },
+    "By Organization Size": {
+      "Small And Medium Organizations": {},
+      "Large Organizations": {}
+    },
+    "By Buyer Organization Type": {
+      "Youth And Amateur Sports Clubs, Leagues And Associations": {},
+      "School, College And University Athletic Departments": {},
+      "Professional And Semi-Professional Sports Organizations": {},
+      "Municipal Parks And Recreation Departments": {},
+      "Private Sports Facilities And Venue Operators": {},
+      "Sports Academies And Training Centers": {},
+      "Others (Tournament And Event Management Organizations, Corporate And Workplace Sports Program Operators, etc.)": {}
     }
   }
 }
