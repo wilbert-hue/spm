@@ -33,7 +33,7 @@ export interface CmiProposition3Extra {
   procurementModel: string
   vendorSelectionCriteria: string
   preferredEngagement: string
-  preferredDeployment: string
+  preferredDeploymentModel: string
   preferredSolutionType: string
   integrationRequirements: string
   benchmarkingSummary: string
